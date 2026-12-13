@@ -48,14 +48,22 @@ writes and why it is low-risk; `NOTES.md` has the full investigation with eviden
 ## Arch / CachyOS / Omarchy
 
 ```bash
-arch/install.sh        # prebuilt .pkg.tar.zst from arch/out (download from Releases) if its sonames match, else makepkg
+arch/install.sh        # picks the prebuilt .pkg.tar.zst that fits this system (from Releases), else builds with makepkg
 tools/enroll.sh && arch/enable-sudo.sh
 ```
+`install.sh` fetches the prebuilt packages from [Releases](../../releases) and tests each one on the
+target: it reads the shared libraries the packaged `libfprint` requires (the `NEEDED` sonames, e.g.
+`libopencv_core.so.501`) and checks them against `ldconfig -p`. OpenCV 5.0 or 5.1, OpenSSL 3 or 4 —
+every published build stays available and the installer takes the one that matches your machine;
+if none matches it compiles locally, which is the answer to any future library bump. Force a path
+with `--binary` / `--source`.
+
 **Omarchy:** do not run `omarchy-setup-security-fingerprint` after installing the driver — it reinstalls
 `libfprint-git` over it. Enable PAM by hand (`arch/enable-sudo.sh`); reported by an Omarchy user in jith's issue #1.
 Replaces `libfprint` and the AUR/jith package names (`libfprint-goodixtls-55x4[-fixed]`). A pacman
-hook warns when a rolling update (opencv/glib2/openssl) breaks the prebuilt library; rebuild with
-`arch/install.sh --source`. The reader keeps its Linux pairing across distro reinstalls.
+hook runs after every update and warns (never fails) when a library bump (opencv/glib2/openssl)
+leaves the installed driver with `not found` dependencies — re-run `arch/install.sh` then and it
+picks a matching prebuilt or rebuilds. The reader keeps its Linux pairing across distro reinstalls.
 
 ## Debian / Ubuntu (.deb, experimental)
 

@@ -500,3 +500,31 @@ helper como PR upstream (jith ainda não respondeu). Aviso prático: `omarchy-se
 reinstala `libfprint-git` por cima do driver → adicionado aos READMEs e ao `arch/enable-sudo.sh`.
 LED do botão: comando 0xC6 aceito mas sem efeito; piscar vem do EC/BIOS (não é nosso problema).
 Nada postado por nós; PR aguarda o jith.
+
+## 2026-12-13 — Omarchy quebrou com OpenCV 5.1; recuperação no hardware e fit dinâmico
+
+Omarchy 4.6.1-1 (f3-note-omarch) de Luiz: depois de `omarchy update` o leitor parou (fprintd em
+failed, sudo voltou pra senha). Evidência completa em `logs/fprintd-opencv501-20261213.log`.
+- Causa: exatamente o cenário do hook — Arch subiu opencv 5.0.0-12 → 5.1.0-5, soname
+  `libopencv_*.so.500` → `.501`; a lib instalada (pré-compilada, linkada contra .500) não resolvia
+  e o fprintd morria em exit 127 (`error while loading shared libraries`). openssl também mudou
+  3.6.5 → 4.1.1 (`libssl.so.3` → `.so.4`; o sistema tem os dois por ora).
+- Recuperação no hardware: makepkg local do nosso PKGBUILD+patches (tarball verificado por
+  sha256), `pacman -U`, restart do fprintd. **Cadastro e pareamento intactos** (PSK fica no
+  sensor): `fprintd-list` achou o #0 right-index-finger antigo e `fprintd-verify` deu
+  `verify-match` com dedo real. O patch 0002 já cobria o pkg-config `opencv5`, então a fonte
+  compilou contra OpenCV 5.1 sem nenhuma mudança de código.
+- Artefato oficial: `arch/build.sh` de novo em archlinux:latest →
+  `libfprint-goodixtls-55a4-1.94.6.c1937b9-1-x86_64.pkg.tar.zst` sha256
+  `bf87e6bb37e3f728a9180705b20c51342c1a0c5aee2e5f0f2bc4280025a22424`; install-test no contêiner
+  OK (remove libfprint 1.94.100-2, fprintd sem símbolos indefinidos, driver 55X4 presente).
+  `needed-libs.txt` regenerado (.501/.so.4). build.sh agora exclui o pacote `-debug` do out/.
+  Anexado à release v0.1.1; v0.1.0 continua com o build .500 pra sistemas antigos.
+- `install.sh` redesenhado pra aceitar qualquer versão: `prebuilt_fits()` lê os NEEDED do
+  libfprint DENTRO do pacote (`readelf -d`) e confere cada soname no `ldconfig -p` do alvo;
+  `pick_prebuilt()` testa todos os candidatos em arch/out/ (mais novo primeiro);
+  `fetch_release_prebuilt()` baixa os .pkg.tar.zst das últimas releases quando nada local bate.
+  Testado na máquina quebrada: rejeitou o pacote .500 ("system lacks libopencv_stitching.so.500")
+  e aceitou o .501. Sem mais lista estática — `needed-libs.txt` virou documentação.
+- Em aberto: RPM/deb são da safra out/2026; se Fedora/Debian derem bump de opencv o rebuild é
+  manual (`rpm/build.sh` / `deb/build.sh`) — o mecanismo de fit automático é só do install.sh Arch.

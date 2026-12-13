@@ -147,11 +147,17 @@ o driver funciona, sem parear de novo. Pra distros Arch este repositório traz o
 ```bash
 git clone https://github.com/f360c4/fingerprint-goodix-55a4-lenovo-fedora
 cd fingerprint-goodix-55a4-lenovo-fedora
-# opcional: baixe o .pkg.tar.zst de Releases pra arch/out/ pra não compilar
-arch/install.sh          # instala o driver (pré-compilado se as libs batem, senão makepkg) + hook do pacman
+arch/install.sh          # instala o driver + hook do pacman (ele escolhe a versão sozinho — veja abaixo)
 tools/enroll.sh          # cadastra a digital
 arch/enable-sudo.sh      # sudo por digital — no Omarchy, use ESTE, não o setup dele (veja abaixo)
 ```
+
+O `install.sh` baixa os pré-compilados das Releases e testa **cada um no seu sistema**: lê as
+bibliotecas que o `libfprint` do pacote exige (os sonamas `NEEDED`, ex. `libopencv_core.so.501`)
+e confere no `ldconfig -p`. OpenCV 5.0 ou 5.1, OpenSSL 3 ou 4 — cada build publicado continua
+disponível e o instalador pega o que bate com o seu Arch; se nenhum bater, compila na hora com
+`makepkg`, que é a resposta certa pra qualquer bump futuro de biblioteca. Force um caminho com
+`--binary` / `--source`.
 
 > **Omarchy:** não rode `omarchy-setup-security-fingerprint` depois de instalar o driver — ele
 > reinstala o `libfprint-git` por cima e o leitor volta a não funcionar. Habilite o PAM à mão
@@ -160,8 +166,11 @@ arch/enable-sudo.sh      # sudo por digital — no Omarchy, use ESTE, não o set
 O pacote substitui o `libfprint` do Arch e também os nomes `libfprint-goodixtls-55x4` /
 `libfprint-goodixtls-55x4-fixed` (AUR e jith), então troca limpa se você já tinha um deles.
 Como o Arch é *rolling*, um update de `opencv`/`glib2`/`openssl` pode trocar o soname e o
-pré-compilado para de carregar: o hook avisa, e `arch/install.sh --source` recompila. Sem
-firmware, sem flash — se o `fprintd` logar `Invalid device PSK`, é só o pareamento (passo 3).
+driver instalado parar de carregar — foi o que aconteceu em dez/2026 com OpenCV 5.0 → 5.1
+(`fprintd` morria com `libopencv_stitching.so.500: cannot open shared object file`,
+`logs/fprintd-opencv501-20261213.log`): o hook do pacman avisa no fim do update, e basta rodar
+`arch/install.sh` de novo — ele escolhe um pré-compilado que bata com o sistema ou recompila na
+hora. Sem firmware, sem flash — se o `fprintd` logar `Invalid device PSK`, é só o pareamento (passo 3).
 
 Alternativa: o repositório do [jith](https://github.com/jith/goodix-55a4-fingerprint) tem o
 mesmo driver empacotado pra Arch (foi a base deste trabalho).

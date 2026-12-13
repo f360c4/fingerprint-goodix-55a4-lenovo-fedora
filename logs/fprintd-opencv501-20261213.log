@@ -1,0 +1,49 @@
+# fprintd quebra após update omarchy (OpenCV 5.0 -> 5.1, soname .500 -> .501) — 2026-12-13
+# Máquina: f3-note-omarch (Omarchy 4.6.1-1), driver libfprint-goodixtls-55a4 1.94.6.c1937b9-1 pré-compilado contra opencv 5.0
+
+## journalctl -u fprintd (antes do conserto)
+dez 13 00:45:53 f3-note-omarch fprintd[17909]: /usr/lib/fprintd: error while loading shared libraries: libopencv_stitching.so.500: cannot open shared object file: No such file or directory
+dez 13 00:45:53 f3-note-omarch fprintd[17920]: /usr/lib/fprintd: error while loading shared libraries: libopencv_stitching.so.500: cannot open shared object file: No such file or directory
+dez 13 00:45:53 f3-note-omarch fprintd[18056]: /usr/lib/fprintd: error while loading shared libraries: libopencv_stitching.so.500: cannot open shared object file: No such file or directory
+dez 13 00:45:53 f3-note-omarch fprintd[18061]: /usr/lib/fprintd: error while loading shared libraries: libopencv_stitching.so.500: cannot open shared object file: No such file or directory
+dez 13 00:45:53 f3-note-omarch systemd[1]: Failed to start Fingerprint Authentication Daemon.
+dez 13 00:45:56 f3-note-omarch fprintd[18071]: /usr/lib/fprintd: error while loading shared libraries: libopencv_stitching.so.500: cannot open shared object file: No such file or directory
+dez 13 00:45:56 f3-note-omarch systemd[1]: Failed to start Fingerprint Authentication Daemon.
+dez 13 00:46:00 f3-note-omarch systemd[1]: Failed to start Fingerprint Authentication Daemon.
+dez 13 00:46:03 f3-note-omarch fprintd[18272]: /usr/lib/fprintd: error while loading shared libraries: libopencv_stitching.so.500: cannot open shared object file: No such file or directory
+dez 13 00:46:03 f3-note-omarch fprintd[18277]: /usr/lib/fprintd: error while loading shared libraries: libopencv_stitching.so.500: cannot open shared object file: No such file or directory
+dez 13 00:46:03 f3-note-omarch systemd[1]: Failed to start Fingerprint Authentication Daemon.
+
+## ldd do binário instalado quebrado (reconstruído da memória — o .500 sumiu do sistema):
+libopencv_stitching.so.500 => not found
+libopencv_features.so.500 => not found
+libopencv_imgproc.so.500 => not found
+libopencv_core.so.500 => not found
+
+## pacman -Q opencv / libs presentes depois do update
+opencv 5.1.0-4
+openssl 4.1.1-1
+glib2 2.90.2-1
+libgusb 0.4.9-2
+fprintd 1.94.5-2
+/usr/lib/libopencv_stitching.so.501
+/usr/lib/libopencv_stitching.so.5.1.0
+
+## Fix: rebuild local (host) e depois build oficial em contêiner (arch/build.sh)
+Arch do contêiner (2026-12-13): opencv 5.1.0-5, openssl 4.1.1-1, glib2 2.90.2-1, libgusb 0.4.9-2, fprintd 1.94.5-2
+## ldd do libfprint-2.so.2 instalado (depois do conserto):
+	libssl.so.4 => /usr/lib/libssl.so.4 (0x00007fd43c79c000)
+	libcrypto.so.4 => /usr/lib/libcrypto.so.4 (0x00007fd43c000000)
+	libopencv_stitching.so.501 => /usr/lib/libopencv_stitching.so.501 (0x00007fd43fb14000)
+	libopencv_features.so.501 => /usr/lib/libopencv_features.so.501 (0x00007fd43c6b2000)
+	libopencv_imgproc.so.501 => /usr/lib/libopencv_imgproc.so.501 (0x00007fd439e00000)
+	libopencv_core.so.501 => /usr/lib/libopencv_core.so.501 (0x00007fd438800000)
+	libopencv_geometry.so.501 => /usr/lib/libopencv_geometry.so.501 (0x00007fd437c00000)
+	libopencv_flann.so.501 => /usr/lib/libopencv_flann.so.501 (0x00007fd4382b7000)
+	libopencv_dnn.so.501 => /usr/lib/libopencv_dnn.so.501 (0x00007fd436e00000)
+	libopencv_imgcodecs.so.501 => /usr/lib/libopencv_imgcodecs.so.501 (0x00007fd435d48000)
+
+## fprintd-list + fprintd-verify (transcrição da sessão, dedo real)
+found 1 devices
+Fingerprints for user f3 on Goodix TLS Fingerprint Sensor 55X4 (press): #0: right-index-finger
+Verify result: verify-match (done)
