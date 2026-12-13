@@ -41,10 +41,10 @@ prebuilt_fits() {
   return "$missing"
 }
 
-# Try every prebuilt package we have, newest version first.
+# Try every prebuilt package we have (out/ and out/<tag>/ for downloaded releases), newest first.
 pick_prebuilt() {
   local candidate
-  for candidate in $(ls -1 "$here"/out/${pkgname}-*-x86_64.pkg.tar.zst 2>/dev/null | sort -Vr); do
+  for candidate in $(find "$here/out" -name "${pkgname}-*-x86_64.pkg.tar.zst" 2>/dev/null | sort -Vr); do
     prebuilt_fits "$candidate" && { pkg="$candidate"; return 0; }
   done
   return 1
@@ -52,13 +52,15 @@ pick_prebuilt() {
 
 # Nothing local fits: fetch the .pkg.tar.zst assets of the last releases and retry.
 fetch_release_prebuilt() {
-  local url got=0
+  local url tag got=0
   command -v curl >/dev/null || return 1
-  mkdir -p "$here/out"
   for url in $(curl -fsSL --max-time 20 "https://api.github.com/repos/$github_repo/releases?per_page=5" 2>/dev/null \
     | grep -o 'https://[^"]*-x86_64\.pkg\.tar\.zst' | sort -u); do
-    [ -f "$here/out/$(basename "$url")" ] && continue
-    curl -fL --max-time 300 -o "$here/out/$(basename "$url")" "$url" 2>/dev/null && got=1
+    # releases share asset file names -> keep each under its tag so they cannot overwrite
+    tag=$(basename "$(dirname "$url")")
+    mkdir -p "$here/out/$tag"
+    [ -f "$here/out/$tag/$(basename "$url")" ] && continue
+    curl -fL --max-time 300 -o "$here/out/$tag/$(basename "$url")" "$url" 2>/dev/null && got=1
   done
   [ $got -eq 1 ]
 }

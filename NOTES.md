@@ -523,7 +523,8 @@ failed, sudo voltou pra senha). Evidência completa em `logs/fprintd-opencv501-2
 - `install.sh` redesenhado pra aceitar qualquer versão: `prebuilt_fits()` lê os NEEDED do
   libfprint DENTRO do pacote (`readelf -d`) e confere cada soname no `ldconfig -p` do alvo;
   `pick_prebuilt()` testa todos os candidatos em arch/out/ (mais novo primeiro);
-  `fetch_release_prebuilt()` baixa os .pkg.tar.zst das últimas releases quando nada local bate.
+  `fetch_release_prebuilt()` baixa os .pkg.tar.zst das últimas releases quando nada local bate,
+  cada release em `out/<tag>/` (assets de releases diferentes têm o mesmo nome de arquivo).
   Testado na máquina quebrada: rejeitou o pacote .500 ("system lacks libopencv_stitching.so.500")
   e aceitou o .501. Sem mais lista estática — `needed-libs.txt` virou documentação.
 - Em aberto: RPM/deb são da safra out/2026; se Fedora/Debian derem bump de opencv o rebuild é
