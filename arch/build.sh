@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Build the Arch package in a clean archlinux container (podman), so the result
 # matches current Arch/CachyOS/Omarchy libraries. Output: arch/out/*.pkg.tar.zst
-# plus needed-libs.txt (sonames the binary links, used by install.sh to decide
-# whether the prebuilt package fits the target system).
+# plus needed-libs.txt (the sonames the binary links; documentation — install.sh
+# decides fitness by testing the package's own NEEDED entries against the target
+# system, so no manifest update is needed when a distro bumps a library).
 # Usage: arch/build.sh
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -25,7 +26,7 @@ podman run --rm -v "$work:/work:z" -v "$here/out:/out:z" docker.io/library/archl
     cd /home/build/pkg
     su build -c "makepkg -f --noconfirm" 2>&1 | grep -v -E "^\s*\[[0-9]+/[0-9]+\] " | tail -60
     ls -1 *.pkg.tar.zst
-    cp *.pkg.tar.zst /out/
+    cp libfprint-goodixtls-55a4-[0-9]*.pkg.tar.zst /out/
     echo "---- install test"
     pacman -U --noconfirm --ask 4 libfprint-goodixtls-55a4-[0-9]*.pkg.tar.zst 2>&1 | grep -E "installing|removing|conflict|error" || true
     pacman -Q libfprint-goodixtls-55a4 fprintd
